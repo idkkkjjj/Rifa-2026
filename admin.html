@@ -7,7 +7,6 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link rel="icon" href="icon.png" type="image/png">
 <link rel="shortcut icon" href="icon.png">
-<link rel="icon" href="icon.png" type="image/png">
 <title>Admin · Rifa do Terceirão</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -17,10 +16,11 @@
   main{max-width:560px;margin:0 auto}
   h1{font-size:22px;margin:0 0 4px}
   .sub{margin:0 0 16px;font-size:13px;opacity:.8}
-  input,button{font:inherit}
+  input,button,select{font:inherit}
   input{width:100%;padding:12px;border-radius:8px;border:2px solid var(--creme);background:#030733;color:var(--creme);margin-bottom:10px}
   .btn{background:var(--creme);color:var(--azul);border:0;border-radius:8px;padding:12px 16px;font-weight:800;cursor:pointer}
   .btn.sec{background:transparent;color:var(--creme);border:2px solid var(--creme)}
+  .btn:disabled{opacity:.4;cursor:default}
   .btn:focus-visible,input:focus-visible,.n:focus-visible{outline:3px solid #fff;outline-offset:2px}
   #login{max-width:360px;margin:60px auto}
   #app{display:none}
@@ -30,7 +30,8 @@
   .stats b{display:block;font-size:18px}
   #grade{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px 5px}
   .n{aspect-ratio:2.1/1;border-radius:50%;border:2.5px solid #000;background:var(--azul);color:var(--creme);
-     font-weight:800;font-size:clamp(8px,2.5vw,13px);cursor:pointer;padding:0;min-width:0;overflow:hidden;display:grid;place-content:center;position:relative}
+     font-weight:800;font-size:clamp(8px,2.5vw,13px);cursor:pointer;padding:0;min-width:0;overflow:hidden;display:grid;place-content:center;position:relative;
+     transition:opacity .3s,transform .12s}
   .n.reservado{background:repeating-linear-gradient(45deg,#2b3390 0 3px,var(--azul) 3px 7px);border-color:var(--creme)}
   .n.pago{background:var(--creme);color:var(--azul)}
   .n.tem-nome::after{content:"";position:absolute;right:3px;top:2px;width:5px;height:5px;border-radius:50%;background:#ff8a5c}
@@ -43,7 +44,6 @@
     padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));align-items:center;gap:8px}
   #sel-bar .info{flex:1;font-weight:800;font-size:15px}
   #sel-bar .btn{padding:11px 14px}
-  #sel-bar .btn:disabled{opacity:.4;cursor:default}
   body.com-barra{padding-bottom:90px}
   #dlg-lista{display:none;font-size:12px;margin:-6px 0 12px;max-height:64px;overflow:auto;opacity:.85}
   dialog{border:0;border-radius:14px;background:var(--creme);color:var(--azul);padding:20px;width:min(92vw,360px)}
@@ -57,6 +57,31 @@
   .acoes .btn{flex:1}
   dialog .btn.sec{color:var(--azul);border-color:var(--azul)}
   #msg{font-size:13px;min-height:18px;color:#ffb4a2}
+
+  /* ---------- sorteio ---------- */
+  .sorteio{display:flex;gap:8px;margin-bottom:14px}
+  .sorteio select{flex:1;min-width:0;padding:10px;border-radius:8px;border:2px solid var(--creme);background:#030733;color:var(--creme)}
+  .sorteio .btn{white-space:nowrap}
+  @keyframes onda{
+    0%,100%{box-shadow:0 0 0 0 rgba(253,241,196,0);filter:brightness(1)}
+    50%{box-shadow:0 0 14px 4px rgba(253,241,196,.8);filter:brightness(1.7)}
+  }
+  body.sorteando .n{pointer-events:none}
+  body.sorteando .n:not(.elegivel){opacity:.22}
+  body.sorteando .n.elegivel{animation:onda 1.3s ease-in-out infinite;animation-delay:var(--d,0ms)}
+  body.sorteando .n.elegivel.rastro3{box-shadow:0 0 10px 3px rgba(253,241,196,.45);animation:none;filter:brightness(1.3)}
+  body.sorteando .n.elegivel.rastro2{box-shadow:0 0 14px 4px rgba(253,241,196,.65);animation:none;filter:brightness(1.5)}
+  body.sorteando .n.elegivel.rastro1{box-shadow:0 0 18px 6px rgba(253,241,196,.85);animation:none;filter:brightness(1.8)}
+  body.sorteando .n.elegivel.foco{animation:none;background:#fff;color:var(--azul);border-color:#fff;transform:scale(1.35);z-index:3;
+    box-shadow:0 0 22px 9px #fff,0 0 40px 14px rgba(253,241,196,.8);filter:none}
+  @keyframes vitoria{0%,100%{transform:scale(1.35)}50%{transform:scale(1.55)}}
+  body.sorteando .n.elegivel.ganhador{animation:vitoria .8s ease-in-out infinite;background:#fff;color:var(--azul);border-color:#fff;z-index:3;
+    box-shadow:0 0 26px 11px #fff,0 0 50px 18px rgba(255,214,90,.9);filter:none}
+  #dlg-res{text-align:center}
+  #dlg-res .rotulo{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:0}
+  #dlg-res .num{font-size:72px;font-weight:800;line-height:1.1;margin:4px 0}
+  #dlg-res .nome{font-size:24px;font-weight:800;margin:0 0 18px;word-break:break-word}
+  #dlg-res .nome.vazio{font-size:15px;font-weight:500;opacity:.7}
 </style>
 </head>
 <body>
@@ -80,6 +105,14 @@
       <div><b id="s-res">0</b>reservados</div>
       <div><b id="s-pago">0</b>pagos</div>
       <div><b id="s-grana">R$0</b>arrecadado</div>
+    </div>
+    <div class="sorteio">
+      <select id="quem" aria-label="Quem participa do sorteio">
+        <option value="pago">Só pagos</option>
+        <option value="pagores">Pagos + reservados</option>
+        <option value="todos">Todos os números</option>
+      </select>
+      <button class="btn" id="sortear">🎲 Sortear</button>
     </div>
     <div class="multi">
       <button class="btn sec" id="multi" aria-pressed="false">Selecionar vários</button>
@@ -110,6 +143,16 @@
   </div>
 </dialog>
 
+<dialog id="dlg-res">
+  <p class="rotulo">🎉 Número sorteado</p>
+  <p class="num" id="res-num">0</p>
+  <p class="nome" id="res-nome"></p>
+  <div class="acoes">
+    <button class="btn sec" id="res-fechar">Fechar</button>
+    <button class="btn" id="res-de-novo">Sortear de novo</button>
+  </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -118,6 +161,7 @@
   const db = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   let estado = {}, nomes = {}, alvo = [], statusSel = "livre";
   let multi = false, sel = new Set(), ultimo = null;
+  let sorteando = false;
 
   const grade = $("grade"), celulas = {};
   for (let i = 1; i <= C.TOTAL; i++){
@@ -141,7 +185,7 @@
     estado = {}; nomes = {};
     a.data.forEach(r => estado[r.numero] = r.status);
     b.data.forEach(r => { if (r.nome) nomes[r.numero] = r.nome; });
-    pintar();
+    if (!sorteando) pintar();
   }
 
   function pintar(){
@@ -179,9 +223,10 @@
     pintar();
   }
   function clicar(i, e){
+    if (sorteando) return;
     if (multi || e.ctrlKey || e.metaKey || e.shiftKey){
       if (!multi) setMulti(true);
-      if (e.shiftKey && ultimo){                       // Shift: seleciona do último até este
+      if (e.shiftKey && ultimo){
         const [a, b] = [Math.min(ultimo, i), Math.max(ultimo, i)];
         for (let k = a; k <= b; k++) sel.add(k);
       } else if (sel.has(i)) sel.delete(i); else sel.add(i);
@@ -216,7 +261,6 @@
     if (!u.error){
       if (statusSel === "livre" || (um && !nome)) e2 = (await db.from("rifa_nomes").delete().in("numero", lista)).error;
       else if (nome) e2 = (await db.from("rifa_nomes").upsert(lista.map(n => ({numero:n, nome})))).error;
-      // vários números sem nome digitado: mantém os nomes que já existiam
     }
     $("salvar").disabled = false;
     if (u.error || e2){ alert("Não salvou: " + (u.error||e2).message); return; }
@@ -228,6 +272,83 @@
     $("dlg").close();
     if (multi) setMulti(false); else pintar();
   };
+
+  // ---------- sorteio ----------
+  function aleatorio(max){            // inteiro uniforme em [0, max)
+    const lim = Math.floor(0x100000000 / max) * max, buf = new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= lim);
+    return buf[0] % max;
+  }
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+
+  function elegiveis(){
+    const modo = $("quem").value, lista = [];
+    for (let i = 1; i <= C.TOTAL; i++){
+      const s = estado[i] || "livre";
+      if (modo === "todos" || (modo === "pago" && s === "pago") || (modo === "pagores" && s !== "livre")) lista.push(i);
+    }
+    return lista;
+  }
+
+  function fimSorteio(){
+    sorteando = false;
+    document.body.classList.remove("sorteando");
+    pintar();
+    $("sortear").disabled = false;
+  }
+
+  async function sortear(){
+    if (sorteando) return;
+    if (multi) setMulti(false);
+    const lista = elegiveis();
+    if (!lista.length){ alert("Não há números elegíveis para sortear com esse filtro."); return; }
+
+    sorteando = true;
+    $("sortear").disabled = true;
+    pintar();
+    document.body.classList.add("sorteando");
+
+    // onda diagonal de brilho nos elegíveis
+    lista.forEach(n => {
+      const col = (n-1) % 10, lin = Math.floor((n-1) / 10);
+      celulas[n].classList.add("elegivel");
+      celulas[n].style.setProperty("--d", ((col + lin) * -90) + "ms");
+    });
+
+    // vencedor definido antes (aleatório de verdade); a animação só termina nele
+    const w = aleatorio(lista.length), len = lista.length;
+    const PASSOS = len === 1 ? 1 : 46;
+    let pos = ((w - (PASSOS - 1)) % len + len) % len;
+    const rastro = [];
+
+    for (let k = 0; k < PASSOS; k++){
+      const n = lista[pos];
+      rastro.unshift(n);
+      lista.forEach(x => celulas[x].classList.remove("foco","rastro1","rastro2","rastro3"));
+      celulas[n].classList.add("foco");
+      for (let r = 1; r <= 3; r++) if (rastro[r]) celulas[rastro[r]].classList.add("rastro" + r);
+      const u = k / (PASSOS - 1);
+      await esperar(40 + 460 * Math.pow(u, 3));      // acelera no começo, desacelera no fim
+      pos = (pos + 1) % len;
+    }
+
+    const venc = lista[w];
+    lista.forEach(x => celulas[x].classList.remove("foco","rastro1","rastro2","rastro3"));
+    celulas[venc].classList.add("ganhador");
+    await esperar(900);
+
+    $("res-num").textContent = venc;
+    const nm = nomes[venc];
+    $("res-nome").textContent = nm || "Sem nome cadastrado neste número";
+    $("res-nome").classList.toggle("vazio", !nm);
+    $("dlg-res").showModal();
+  }
+
+  $("sortear").onclick = sortear;
+  $("res-fechar").onclick = () => $("dlg-res").close();
+  let pularFim = false;
+  $("res-de-novo").onclick = () => { pularFim = true; $("dlg-res").close(); fimSorteio(); sortear(); };
+  $("dlg-res").addEventListener("close", () => { if (pularFim){ pularFim = false; return; } if (sorteando) fimSorteio(); });
 
   $("entrar").onclick = async () => {
     $("msg").textContent = "";
