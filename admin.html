@@ -62,16 +62,12 @@
   .sorteio{display:flex;gap:8px;margin-bottom:14px}
   .sorteio select{flex:1;min-width:0;padding:10px;border-radius:8px;border:2px solid var(--creme);background:#030733;color:var(--creme)}
   .sorteio .btn{white-space:nowrap}
-  @keyframes onda{
-    0%,100%{box-shadow:0 0 0 0 rgba(253,241,196,0);filter:brightness(1)}
-    50%{box-shadow:0 0 14px 4px rgba(253,241,196,.8);filter:brightness(1.7)}
-  }
   body.sorteando .n{pointer-events:none}
   body.sorteando .n:not(.elegivel){opacity:.22}
-  body.sorteando .n.elegivel{animation:onda 1.3s ease-in-out infinite;animation-delay:var(--d,0ms)}
-  body.sorteando .n.elegivel.rastro3{box-shadow:0 0 10px 3px rgba(253,241,196,.45);animation:none;filter:brightness(1.3)}
-  body.sorteando .n.elegivel.rastro2{box-shadow:0 0 14px 4px rgba(253,241,196,.65);animation:none;filter:brightness(1.5)}
-  body.sorteando .n.elegivel.rastro1{box-shadow:0 0 18px 6px rgba(253,241,196,.85);animation:none;filter:brightness(1.8)}
+  body.sorteando .n.elegivel{box-shadow:0 0 10px 2px rgba(253,241,196,.4);filter:brightness(1.3)}
+  body.sorteando .n.elegivel.rastro3{box-shadow:0 0 10px 3px rgba(253,241,196,.5);filter:brightness(1.3)}
+  body.sorteando .n.elegivel.rastro2{box-shadow:0 0 14px 4px rgba(253,241,196,.7);filter:brightness(1.5)}
+  body.sorteando .n.elegivel.rastro1{box-shadow:0 0 18px 6px rgba(253,241,196,.9);filter:brightness(1.8)}
   body.sorteando .n.elegivel.foco{animation:none;background:#fff;color:var(--azul);border-color:#fff;transform:scale(1.35);z-index:3;
     box-shadow:0 0 22px 9px #fff,0 0 40px 14px rgba(253,241,196,.8);filter:none}
   @keyframes vitoria{0%,100%{transform:scale(1.35)}50%{transform:scale(1.55)}}
@@ -308,28 +304,34 @@
     pintar();
     document.body.classList.add("sorteando");
 
-    // onda diagonal de brilho nos elegíveis
-    lista.forEach(n => {
-      const col = (n-1) % 10, lin = Math.floor((n-1) / 10);
-      celulas[n].classList.add("elegivel");
-      celulas[n].style.setProperty("--d", ((col + lin) * -90) + "ms");
-    });
+    lista.forEach(n => celulas[n].classList.add("elegivel"));
 
     // vencedor definido antes (aleatório de verdade); a animação só termina nele
     const w = aleatorio(lista.length), len = lista.length;
-    const PASSOS = len === 1 ? 1 : 46;
-    let pos = ((w - (PASSOS - 1)) % len + len) % len;
+    const RAPIDO = Math.min(30, Math.max(8, 2200 / len));   // ms por número na passada rápida
+    const JANELA = 40;                                       // nº de passos finais em que desacelera
+    const LENTO = 450;                                       // ms do último passo
     const rastro = [];
 
-    for (let k = 0; k < PASSOS; k++){
+    async function passo(pos, delay){
       const n = lista[pos];
       rastro.unshift(n);
       lista.forEach(x => celulas[x].classList.remove("foco","rastro1","rastro2","rastro3"));
       celulas[n].classList.add("foco");
       for (let r = 1; r <= 3; r++) if (rastro[r]) celulas[rastro[r]].classList.add("rastro" + r);
-      const u = k / (PASSOS - 1);
-      await esperar(40 + 460 * Math.pow(u, 3));      // acelera no começo, desacelera no fim
-      pos = (pos + 1) % len;
+      await esperar(delay);
+    }
+
+    // volta 1: passa por todos os números bem rápido
+    for (let k = 0; k < len; k++) await passo(k, RAPIDO);
+
+    // volta 2: recomeça do início e vai desacelerando até parar no vencedor
+    let passos2 = w + 1;
+    if (passos2 < JANELA) passos2 += len;                    // garante uma desaceleração visível
+    for (let k = 0; k < passos2; k++){
+      const rem = passos2 - 1 - k;
+      const u = rem >= JANELA ? 0 : 1 - rem / JANELA;
+      await passo(k % len, RAPIDO + (LENTO - RAPIDO) * Math.pow(u, 3));
     }
 
     const venc = lista[w];
